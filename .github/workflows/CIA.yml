@@ -3,61 +3,17 @@ name: Build TriCord (3DS)
 
 on:
   workflow_dispatch:
-
+    
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: devkitpro/devkitarm:latest
-    env:
-      DEVKITPRO: /opt/devkitpro
-      DEVKITARM: /opt/devkitpro/devkitARM
+    container: devkitpro/devkitarm
     steps:
       - uses: actions/checkout@v4
+      - name: make
+        run: make
+        
+      - uses: actions/upload-artifact@v4
         with:
-          submodules: recursive
-
-      # If the repo root is the extracted zip, the project dir is TriCord-0.6.1.
-      # Adjust PROJECT_DIR if your repository layout differs.
-      - name: Locate project
-        id: proj
-        run: |
-          if [ -f Makefile ]; then echo "dir=." >> "$GITHUB_OUTPUT";
-          else echo "dir=TriCord-0.6.1" >> "$GITHUB_OUTPUT"; fi
-
-      - name: Install build dependencies
-        run: |
-          apt-get update
-          apt-get install -y --no-install-recommends build-essential git ca-certificates
-          dkp-pacman -Syu --noconfirm
-          dkp-pacman -S --noconfirm --needed \
-            3ds-dev 3ds-curl 3ds-mbedtls 3ds-zlib
-
-      - name: Build makerom
-        run: |
-          git clone --depth 1 https://github.com/3DSGuy/Project_CTR.git /tmp/Project_CTR
-          make -C /tmp/Project_CTR/makerom -j"$(nproc)"
-          install -m 755 /tmp/Project_CTR/makerom/bin/makerom /usr/local/bin/makerom
-
-      - name: Build bannertool
-        run: |
-          git clone --depth 1 --recursive https://github.com/carstene1ns/3ds-bannertool.git /tmp/bannertool
-          make -C /tmp/bannertool -j"$(nproc)"
-          install -m 755 "$(find /tmp/bannertool -name bannertool -type f -perm -u+x | head -n1)" /usr/local/bin/bannertool
-
-      - name: Build 3dsx + cia
-        working-directory: ${{ steps.proj.outputs.dir }}
-        run: |
-          make -j"$(nproc)" 2>&1 | tee build.log
-          make cia 2>&1 | tee -a build.log
-          ls -la *.3dsx *.cia
-
-      - name: Upload artifacts
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: TriCord
-          path: |
-            ${{ steps.proj.outputs.dir }}/TriCord.3dsx
-            ${{ steps.proj.outputs.dir }}/TriCord.cia
-            ${{ steps.proj.outputs.dir }}/build.log
+          name: out
+          path: ./
