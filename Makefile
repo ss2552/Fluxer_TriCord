@@ -294,9 +294,9 @@ endif
 #---------------------------------------------------------------------------------
 # main targets
 #---------------------------------------------------------------------------------
-.PHONY: all cia
+.PHONY: all   # cia
 
-all: $(OUTPUT).3dsx $(OUTPUT).cia
+all: $(OUTPUT).3dsx   # $(OUTPUT).cia
 
 $(OUTPUT).3dsx	:	$(OUTPUT).elf $(_3DSXDEPS)
 
